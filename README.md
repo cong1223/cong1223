@@ -28,11 +28,11 @@
 ---
 <div>
 <a href="https://github.com/cong1223">
-  <img height="160" src="https://github-readme-stats.vercel.app/api?username=cong1223&show_icons=true&theme=radical"/>
+  <img height="160" src="./profile/stats.svg" alt="GitHub stats"/>
 </a>
 
 <a href="https://github.com/cong1223">
-  <img height="160" src="https://github-readme-stats.vercel.app/api/top-langs/?username=cong1223&layout=compact&theme=Gradient&bg_color=30,ff758c,e4efe9&text_color=black&title_color=29323c"/>
+  <img height="160" src="./profile/top-langs.svg" alt="Most used languages"/>
 </a>
 </div>  
 
