@@ -1,0 +1,80 @@
+name: Update profile cards
+
+on:
+  schedule:
+    - cron: '17 23 * * *' # 07:17 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/profile-cards.yml']
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Render GitHub stats
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: stats
+          options: 'username=${{ github.repository_owner }}&show_icons=true&theme=radical'
+          path: profile/stats.svg
+          core_version: '' # Use the renderer pinned in the action's lockfile.
+          fail_on_error: 'true'
+
+      - name: Render most used languages
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: top-langs
+          options: 'username=${{ github.repository_owner }}&layout=compact&theme=gradient&bg_color=30,ff758c,e4efe9&text_color=000000&title_color=29323c'
+          path: profile/top-langs.svg
+          core_version: ''
+          fail_on_error: 'true'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: profile-cards
+          path: |
+            profile/stats.svg
+            profile/top-langs.svg
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: profile-cards
+          path: ${{ runner.temp }}/cards
+      - name: Publish both cards only if they changed
+        run: |
+          mkdir -p profile
+          for card in stats top-langs; do
+            file="$RUNNER_TEMP/cards/$card.svg"
+            grep -q '<svg' "$file"
+            grep -q '</svg>' "$file"
+            cp "$file" "profile/$card.svg"
+          done
+          git add -- profile/stats.svg profile/top-langs.svg
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh profile cards'
+          git push origin HEAD:main
